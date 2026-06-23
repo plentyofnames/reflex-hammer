@@ -1,0 +1,9 @@
+# Copyrighted documentation — never publish
+*.pdf
+
+# Local tooling / session data
+.claude/
+.DS_Store
+
+# Working copy; the published file is index.html
+lexicon_reflex_controller.html

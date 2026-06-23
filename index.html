@@ -1,0 +1,1396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lexicon Reflex MIDI Controller</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: #fff;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.2);
+        }
+        
+        h1 {
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+        
+        .status {
+            text-align: center;
+            margin-bottom: 20px;
+            padding: 10px;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.1);
+        }
+        
+        .controls-section {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+        
+        .control-group {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            padding: 20px;
+        }
+        
+        .control-group h3 {
+            margin-bottom: 15px;
+            color: #ffd700;
+            border-bottom: 2px solid #ffd700;
+            padding-bottom: 5px;
+        }
+        
+        .control-row {
+            display: flex;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        
+        .control-row label {
+            min-width: 120px;
+            font-weight: 500;
+        }
+        
+        select {
+            flex: 1;
+            margin-left: 10px;
+            padding: 8px 12px;
+            border-radius: 8px;
+            border: none;
+            background: rgba(255, 255, 255, 0.9);
+            color: #333;
+            font-size: 14px;
+        }
+        
+        .parameter-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+        }
+        
+        .parameter-control {
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 12px;
+            padding: 20px;
+        }
+        
+        .parameter-control h4 {
+            margin-bottom: 15px;
+            color: #ffd700;
+            font-size: 1.1em;
+            text-align: center;
+        }
+        
+        .slider-container {
+            margin-bottom: 15px;
+        }
+        
+        .range-slider {
+            width: 100%;
+            height: 8px;
+            border-radius: 4px;
+            background: rgba(255, 255, 255, 0.3);
+            outline: none;
+            margin: 15px 0;
+            cursor: pointer;
+        }
+        
+        .range-slider::-webkit-slider-thumb {
+            appearance: none;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: #ffd700;
+            cursor: pointer;
+            box-shadow: 0 3px 8px rgba(0, 0, 0, 0.3);
+            transition: transform 0.1s ease;
+        }
+        
+        .range-slider::-webkit-slider-thumb:hover {
+            transform: scale(1.1);
+        }
+        
+        .range-slider::-moz-range-thumb {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: #ffd700;
+            cursor: pointer;
+            border: none;
+            box-shadow: 0 3px 8px rgba(0, 0, 0, 0.3);
+        }
+        
+        .value-displays {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            font-family: monospace;
+            font-size: 14px;
+        }
+        
+        .physical-value {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 8px 12px;
+            border-radius: 8px;
+            text-align: center;
+            color: #00ff88;
+            font-weight: bold;
+        }
+        
+        .display-value {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 8px 12px;
+            border-radius: 8px;
+            text-align: center;
+            color: #87ceeb;
+            font-weight: bold;
+        }
+        
+        .range-labels {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            color: rgba(255, 255, 255, 0.7);
+            margin-top: 5px;
+        }
+        
+        button {
+            background: linear-gradient(145deg, #ffd700, #ffed4a);
+            color: #333;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            margin: 5px;
+            transition: all 0.3s ease;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+        
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .actions {
+            text-align: center;
+            margin-top: 30px;
+        }
+
+        .hint {
+            margin-top: 12px;
+            font-size: 12px;
+            line-height: 1.5;
+            color: rgba(255, 255, 255, 0.75);
+        }
+
+        #registerDest {
+            background: rgba(255, 235, 180, 0.95);
+        }
+
+        #storeRegister {
+            background: linear-gradient(145deg, #ff9a3c, #ffb867);
+        }
+
+        .inline-btn {
+            flex: 0 0 auto;
+            margin: 0 0 0 10px;
+            padding: 8px 18px;
+        }
+
+        .preset-btn {
+            background: linear-gradient(145deg, #8e7cff, #b3a6ff);
+            color: #1e2150;
+        }
+
+        .switch-row {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .switch-row label {
+            font-weight: 500;
+        }
+
+        .switch-row select {
+            flex: 0 0 auto;
+            margin: 0;
+            min-width: 150px;
+        }
+
+        .control-row label.checkbox-line {
+            min-width: 0;
+            font-weight: 400;
+            font-size: 13px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: rgba(255, 255, 255, 0.85);
+            cursor: pointer;
+        }
+
+        .checkbox-line input {
+            width: 16px;
+            height: 16px;
+            cursor: pointer;
+        }
+        
+        @media (max-width: 768px) {
+            .controls-section {
+                grid-template-columns: 1fr;
+            }
+            
+            .parameter-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .value-displays {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎛️ Lexicon Reflex Controller</h1>
+        
+        <div class="status" id="status">
+            Connecting to MIDI...
+        </div>
+        
+        <div class="controls-section">
+            <div class="control-group">
+                <h3>MIDI Setup</h3>
+                <div class="control-row">
+                    <label>MIDI Output:</label>
+                    <select id="midiOutput">
+                        <option value="">No output devices</option>
+                    </select>
+                </div>
+                <div class="control-row">
+                    <label>MIDI Input:</label>
+                    <select id="midiInput">
+                        <option value="">No input devices</option>
+                    </select>
+                </div>
+                <div class="control-row">
+                    <label>MIDI Channel:</label>
+                    <select id="midiChannel">
+                        <option value="0">1</option>
+                        <option value="1">2</option>
+                        <option value="2">3</option>
+                        <option value="3">4</option>
+                        <option value="4">5</option>
+                        <option value="5">6</option>
+                        <option value="6">7</option>
+                        <option value="7">8</option>
+                        <option value="8">9</option>
+                        <option value="9">10</option>
+                        <option value="10">11</option>
+                        <option value="11">12</option>
+                        <option value="12">13</option>
+                        <option value="13">14</option>
+                        <option value="14">15</option>
+                        <option value="15">16</option>
+                    </select>
+                </div>
+            </div>
+            
+            <div class="control-group">
+                <h3>Reflex Setup</h3>
+                <div class="control-row">
+                    <label>Read from:</label>
+                    <select id="registerSource"></select>
+                    <button id="downloadRegister" class="inline-btn" disabled>Load</button>
+                </div>
+                <div class="control-row">
+                    <label>Save to:</label>
+                    <select id="registerDest"></select>
+                    <button id="storeRegister" class="inline-btn" disabled>Save</button>
+                </div>
+                <div class="control-row">
+                    <label>&nbsp;</label>
+                    <label class="checkbox-line">
+                        <input type="checkbox" id="switchAfterSave" checked>
+                        Switch to this register after saving
+                    </label>
+                </div>
+                <div class="control-row">
+                    <label>Algorithm:</label>
+                    <select id="algorithm">
+                        <option value="1">1 - Hall (Rooms and Halls)</option>
+                        <option value="2">2 - Plate (Plate Emulation)</option>
+                        <option value="3">3 - Flanger</option>
+                        <option value="4">4 - Multi Taps</option>
+                        <option value="5">5 - Resonator</option>
+                        <option value="6">6 - Inverse</option>
+                        <option value="7">7 - Gate</option>
+                        <option value="8">8 - Chorus</option>
+                    </select>
+                </div>
+                <p class="hint">
+                    <strong>Read</strong> from any register (1–128).
+                    <strong>Save</strong> only to user registers 113–128.
+                    Registers 1–112 hold factory and bonus sounds that can't be
+                    recovered once overwritten; presets 1–16 are permanent (read-only).
+                </p>
+            </div>
+        </div>
+        
+        <div class="parameter-grid" id="parameterGrid">
+            <!-- Parameters will be populated here -->
+        </div>
+        
+        <div class="actions">
+            <div class="switch-row">
+                <label for="registerSwitch">Switch unit to:</label>
+                <select id="registerSwitch"></select>
+                <button id="loadRegister" disabled>Switch to Register</button>
+            </div>
+            <div>
+                <button id="sendAll" disabled>Send All Parameters</button>
+                <button id="presetTiledRoom" class="preset-btn" disabled>Tiledish Room</button>
+                <button id="presetResonantChord" class="preset-btn" disabled>Resonant Corn</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Algorithm parameter definitions with physical units from manual
+        const algorithms = {
+            1: { // Hall Algorithm
+                name: "Hall (Rooms and Halls)",
+                parameters: [
+                    { name: "Mid Reverb Decay", range: [0x8000, 0xBC00], displayRange: [1, 16], physicalRange: [0.25, 6.5], unit: "seconds", polarity: "uni" },
+                    { name: "Predelay", range: [0x8000, 0xBFC0], displayRange: [1, 128], physicalRange: [0, 246], unit: "ms", polarity: "uni" },
+                    { name: "Effects Level", range: [0x8000, 0xBFC0], displayRange: [1, 128], physicalRange: [0, 100], unit: "%", polarity: "uni" },
+                    { name: "Bass Multiply", range: [0x4000, 0xB800], displayRange: [-8, 8], physicalRange: [0.3, 2.5], unit: "x", polarity: "bi" },
+                    { name: "High Freq Cutoff", range: [0x8000, 0xBC00], displayRange: [1, 16], physicalRange: [321, 13800], unit: "Hz", polarity: "uni" },
+                    { name: "Size", range: [0x8000, 0xBF00], displayRange: [1, 64], physicalRange: [8, 71], unit: "meters", polarity: "uni" },
+                    { name: "Predelay Feedback", range: [0x4000, 0xBF80], displayRange: [-128, 128], physicalRange: [-99, 99], unit: "%", polarity: "bi" },
+                    { name: "Diffusion", range: [0x8000, 0xBFC0], displayRange: [1, 128], physicalRange: [0, 100], unit: "", polarity: "uni" },
+                    { name: "Reflection Level", range: [0x8000, 0xBFC0], displayRange: [1, 128], physicalRange: [0, 100], unit: "%", polarity: "uni" },
+                    { name: "Reflection Delay", range: [0x8000, 0xBFC0], displayRange: [1, 128], physicalRange: [40, 168], unit: "ms", polarity: "uni" }
+                ]
+            },
+            2: { // Plate Algorithm
+                name: "Plate (Plate Emulation)",
+                parameters: [
+                    { name: "Mid Reverb Decay", range: [0x8000, 0xBC00], displayRange: [1, 16], physicalRange: [0.25, 6.5], unit: "seconds", polarity: "uni" },
+                    { name: "Predelay", range: [0x8000, 0xBFC0], displayRange: [1, 128], physicalRange: [0, 246], unit: "ms", polarity: "uni" },
+                    { name: "Effects Level", range: [0x8000, 0xBFC0], displayRange: [1, 128], physicalRange: [0, 100], unit: "%", polarity: "uni" },
+                    { name: "Bass Multiply", range: [0x4000, 0xB800], displayRange: [-8, 8], physicalRange: [0.3, 2.5], unit: "x", polarity: "bi" },
+                    { name: "High Freq Cutoff", range: [0x8000, 0xBC00], displayRange: [1, 16], physicalRange: [321, 13800], unit: "Hz", polarity: "uni" },
+                    { name: "Size", range: [0x8000, 0xBF00], displayRange: [1, 64], physicalRange: [8, 71], unit: "meters", polarity: "uni" },
+                    { name: "Predelay Feedback", range: [0x4000, 0xBF80], displayRange: [-128, 128], physicalRange: [-99, 99], unit: "%", polarity: "bi" },
+                    { name: "Diffusion", range: [0x8000, 0xBFC0], displayRange: [1, 128], physicalRange: [0, 100], unit: "", polarity: "uni" },
+                    { name: "Unused", range: [0x8000, 0xBFC0], displayRange: [1, 128], physicalRange: [0, 100], unit: "", polarity: "unused" },
+                    { name: "Unused", range: [0x8000, 0xBFC0], displayRange: [1, 128], physicalRange: [0, 100], unit: "", polarity: "unused" }
+                ]
+            },
+            3: { // Flanger Algorithm
+                name: "Flanger",
+                parameters: [
+                    { name: "Negative Feedback", range: [0x8000, 0xBFC0], displayRange: [1, 128], physicalRange: [0, 99], unit: "%", polarity: "uni" },
+                    { name: "Flange Depth", range: [0x8000, 0xBFC0], displayRange: [1, 128], physicalRange: [0.25, 8.2], unit: "ms", polarity: "uni" },
+                    { name: "Effects Level", range: [0x8000, 0xBFC0], displayRange: [1, 128], physicalRange: [0, 100], unit: "%", polarity: "uni" },
+                    { name: "Right Dly Feedback", range: [0x4000, 0xBF80], displayRange: [-128, 128], physicalRange: [-99, 99], unit: "%", polarity: "bi" },
+                    { name: "Right Delay", range: [0x8000, 0xBF80], displayRange: [1, 128], physicalRange: [0, 1000], unit: "ms", polarity: "uni" },
+                    { name: "Shape", range: [0x8000, 0xB800], displayRange: [1, 8], physicalRange: [1, 8], unit: "", polarity: "uni" },
+                    { name: "Left Dly Feedback", range: [0x4000, 0xBF80], displayRange: [-128, 128], physicalRange: [-99, 99], unit: "%", polarity: "bi" },
+                    { name: "Left Delay", range: [0x8000, 0xBF80], displayRange: [1, 128], physicalRange: [0, 1000], unit: "ms", polarity: "uni" },
+                    { name: "Flange Rate", range: [0x8000, 0xBC00], displayRange: [1, 16], physicalRange: [1, 16], unit: "", polarity: "uni" },
+                    { name: "Unused", range: [0x8000, 0xBFC0], displayRange: [1, 128], physicalRange: [0, 100], unit: "", polarity: "unused" }
+                ]
+            },
+            4: { // Multi Taps Algorithm
+                name: "Multi Taps",
+                parameters: [
+                    { name: "Unused", range: [0x8000, 0xBFC0], displayRange: [1, 128], physicalRange: [0, 100], unit: "", polarity: "unused" },
+                    { name: "Group Delay", range: [0x8000, 0xBFC0], displayRange: [1, 128], physicalRange: [0, 305], unit: "ms", polarity: "uni" },
+                    { name: "Effects Level", range: [0x8000, 0xBFC0], displayRange: [1, 128], physicalRange: [0, 100], unit: "%", polarity: "uni" },
+                    { name: "Feedback", range: [0x4000, 0xBF80], displayRange: [-128, 128], physicalRange: [-99, 99], unit: "%", polarity: "bi" },
+                    { name: "Left Delay", range: [0x8000, 0xBFC0], displayRange: [1, 128], physicalRange: [0, 1000], unit: "ms", polarity: "uni" },
+                    { name: "Right Delay", range: [0x8000, 0xBFC0], displayRange: [1, 128], physicalRange: [0, 1000], unit: "ms", polarity: "uni" },
+                    { name: "Unused", range: [0x8000, 0xBFC0], displayRange: [1, 128], physicalRange: [0, 100], unit: "", polarity: "unused" },
+                    { name: "High Freq Cutoff", range: [0x8000, 0xBC00], displayRange: [1, 16], physicalRange: [321, 13800], unit: "Hz", polarity: "uni" },
+                    { name: "Diffusion", range: [0x8000, 0xBFC0], displayRange: [1, 128], physicalRange: [0, 100], unit: "", polarity: "uni" },
+                    { name: "Echo Rhythm", range: [0x8000, 0xB400], displayRange: [1, 14], physicalRange: [1, 14], unit: "note", polarity: "uni" }
+                ]
+            },
+            5: { // Resonator Algorithm
+                name: "Resonator",
+                parameters: [
+                    { name: "Unused", range: [0x8000, 0xBFC0], displayRange: [1, 128], physicalRange: [0, 100], unit: "", polarity: "unused" },
+                    { name: "Unused", range: [0x8000, 0xBFC0], displayRange: [1, 128], physicalRange: [0, 100], unit: "", polarity: "unused" },
+                    { name: "Effects Level", range: [0x8000, 0xBFC0], displayRange: [1, 128], physicalRange: [0, 100], unit: "%", polarity: "uni" },
+                    { name: "Predelay", range: [0x8000, 0xBFC0], displayRange: [1, 128], physicalRange: [0, 524], unit: "ms", polarity: "uni" },
+                    { name: "Low Freq Cutoff", range: [0x8000, 0xBFC0], displayRange: [1, 128], physicalRange: [19.5, 13500], unit: "Hz", polarity: "uni" },
+                    { name: "Shimmer", range: [0x8000, 0xBC00], displayRange: [1, 16], physicalRange: [0, 1200], unit: "ms", polarity: "uni" },
+                    { name: "Resonance Feedback", range: [0x4000, 0xBE00], displayRange: [-32, 32], physicalRange: [-99, 99], unit: "%", polarity: "bi" },
+                    { name: "Richness", range: [0x8000, 0xBC00], displayRange: [1, 16], physicalRange: [0, 120], unit: "cents", polarity: "uni" },
+                    { name: "Slope", range: [0x8000, 0xBE00], displayRange: [1, 32], physicalRange: [-15, 15], unit: "", polarity: "uni" },
+                    { name: "Tuning", range: [0x4000, 0xBF00], displayRange: [-64, 64], physicalRange: [-8, 7], unit: "semitones", polarity: "bi" }
+                ]
+            },
+            6: { // Inverse Algorithm
+                name: "Inverse",
+                parameters: [
+                    { name: "Size", range: [0x8000, 0xBE00], displayRange: [1, 32], physicalRange: [1, 32], unit: "meters", polarity: "uni" },
+                    { name: "Unused", range: [0x8000, 0xBFC0], displayRange: [1, 128], physicalRange: [0, 100], unit: "", polarity: "unused" },
+                    { name: "Effects Level", range: [0x8000, 0xBFC0], displayRange: [1, 128], physicalRange: [0, 100], unit: "%", polarity: "uni" },
+                    { name: "Unused", range: [0x8000, 0xBFC0], displayRange: [1, 128], physicalRange: [0, 100], unit: "", polarity: "unused" },
+                    { name: "High Freq Cutoff", range: [0x8000, 0xBC00], displayRange: [1, 16], physicalRange: [321, 13800], unit: "Hz", polarity: "uni" },
+                    { name: "Slope", range: [0x8000, 0xBE00], displayRange: [1, 32], physicalRange: [1, 32], unit: "", polarity: "uni" },
+                    { name: "Predelay Feedback", range: [0x4000, 0xBF80], displayRange: [-128, 128], physicalRange: [-99, 99], unit: "%", polarity: "bi" },
+                    { name: "Diffusion", range: [0x8000, 0xBFC0], displayRange: [1, 128], physicalRange: [0, 100], unit: "", polarity: "uni" },
+                    { name: "Predelay", range: [0x8000, 0xBFC0], displayRange: [1, 128], physicalRange: [0, 246], unit: "ms", polarity: "uni" },
+                    { name: "Unused", range: [0x8000, 0xBFC0], displayRange: [1, 128], physicalRange: [0, 100], unit: "", polarity: "unused" }
+                ]
+            },
+            7: { // Gate Algorithm
+                name: "Gate",
+                parameters: [
+                    { name: "Gate Time", range: [0x8000, 0xBE00], displayRange: [1, 32], physicalRange: [150, 390], unit: "ms", polarity: "uni" },
+                    { name: "Unused", range: [0x8000, 0xBFC0], displayRange: [1, 128], physicalRange: [0, 100], unit: "", polarity: "unused" },
+                    { name: "Effects Level", range: [0x8000, 0xBFC0], displayRange: [1, 128], physicalRange: [0, 100], unit: "%", polarity: "uni" },
+                    { name: "Unused", range: [0x8000, 0xBFC0], displayRange: [1, 128], physicalRange: [0, 100], unit: "", polarity: "unused" },
+                    { name: "High Freq Cutoff", range: [0x8000, 0xBC00], displayRange: [1, 16], physicalRange: [321, 13800], unit: "Hz", polarity: "uni" },
+                    { name: "Slope", range: [0x8000, 0xBC00], displayRange: [1, 16], physicalRange: [1, 16], unit: "", polarity: "uni" },
+                    { name: "Predelay Feedback", range: [0x4000, 0xBF80], displayRange: [-128, 128], physicalRange: [-99, 99], unit: "%", polarity: "bi" },
+                    { name: "Diffusion", range: [0x8000, 0xBFC0], displayRange: [1, 128], physicalRange: [0, 100], unit: "", polarity: "uni" },
+                    { name: "Predelay", range: [0x8000, 0xBFC0], displayRange: [1, 128], physicalRange: [0, 246], unit: "ms", polarity: "uni" },
+                    { name: "Unused", range: [0x8000, 0xBFC0], displayRange: [1, 128], physicalRange: [0, 100], unit: "", polarity: "unused" }
+                ]
+            },
+            8: { // Chorus Algorithm
+                name: "Chorus",
+                parameters: [
+                    { name: "Unused", range: [0x8000, 0xBFC0], displayRange: [1, 128], physicalRange: [0, 100], unit: "", polarity: "unused" },
+                    { name: "Delay 1", range: [0x8000, 0xF700], displayRange: [1, 120], physicalRange: [0, 1500], unit: "ms", polarity: "uni" },
+                    { name: "Effects Level", range: [0x8000, 0xBFC0], displayRange: [1, 128], physicalRange: [0, 100], unit: "%", polarity: "uni" },
+                    { name: "High Freq Cutoff", range: [0x8000, 0xBC00], displayRange: [1, 16], physicalRange: [321, 13800], unit: "Hz", polarity: "uni" },
+                    { name: "Delay 2 Spread", range: [0x8000, 0xBF80], displayRange: [1, 128], physicalRange: [0, 1000], unit: "ms", polarity: "uni" },
+                    { name: "Delay 3 Spread", range: [0x8000, 0xBF80], displayRange: [1, 128], physicalRange: [0, 1000], unit: "ms", polarity: "uni" },
+                    { name: "Feedback", range: [0x4000, 0xBF80], displayRange: [-128, 128], physicalRange: [-99, 99], unit: "%", polarity: "bi" },
+                    { name: "Diffusion", range: [0x8000, 0xBFC0], displayRange: [1, 128], physicalRange: [0, 100], unit: "", polarity: "uni" },
+                    { name: "Chorus Rate", range: [0x8000, 0xBC00], displayRange: [1, 16], physicalRange: [0, 15], unit: "", polarity: "uni" },
+                    { name: "Echo Rhythm", range: [0x8000, 0xB400], displayRange: [1, 14], physicalRange: [1, 14], unit: "note", polarity: "uni" }
+                ]
+            }
+        };
+        
+        // Note value mapping for Echo Rhythm
+        const noteValues = {
+            1: "1/64", 2: "1/32", 3: "1/16T", 4: "1/16", 5: "1/8T", 6: "1/16.", 
+            7: "1/8", 8: "1/4T", 9: "1/8.", 10: "1/4", 11: "1/2T", 12: "1/4.", 13: "1/2", 14: "whole"
+        };
+        
+        let midiAccess = null;
+        let midiOutput = null;
+        let midiInput = null;
+        let currentParameters = {};
+        let pendingRequest = null;
+        
+        // Initialize the app
+        document.addEventListener('DOMContentLoaded', function() {
+            populateRegisterSelectors();
+            setupEventListeners();
+            updateParameterGrid();
+            connectMidi();
+        });
+
+        function populateRegisterSelectors() {
+            const source = document.getElementById('registerSource');
+            const switchSel = document.getElementById('registerSwitch');
+            const dest = document.getElementById('registerDest');
+            source.innerHTML = '';
+            switchSel.innerHTML = '';
+            dest.innerHTML = '';
+
+            // Read source + switch target: any register, 1-128 (SysEx value 0-127)
+            for (let v = 0; v < 128; v++) {
+                const label = `Register ${v + 1}`;
+                const srcOpt = document.createElement('option');
+                srcOpt.value = v;
+                srcOpt.textContent = label;
+                source.appendChild(srcOpt);
+                const swOpt = document.createElement('option');
+                swOpt.value = v;
+                swOpt.textContent = label;
+                switchSel.appendChild(swOpt);
+            }
+
+            // Write destination: only the 16 user registers 113-128 (value 112-127)
+            for (let v = 112; v < 128; v++) {
+                const opt = document.createElement('option');
+                opt.value = v;
+                opt.textContent = `Register ${v + 1} (User ${v - 111})`;
+                dest.appendChild(opt);
+            }
+        }
+
+        function setupEventListeners() {
+            document.getElementById('loadRegister').addEventListener('click', loadRegister);
+            document.getElementById('downloadRegister').addEventListener('click', downloadRegister);
+            document.getElementById('storeRegister').addEventListener('click', storeRegister);
+            document.getElementById('sendAll').addEventListener('click', sendAllParameters);
+            document.getElementById('presetTiledRoom').addEventListener('click', () => applyPreset(PCM70_PRESETS.tiledRoom));
+            document.getElementById('presetResonantChord').addEventListener('click', () => applyPreset(PCM70_PRESETS.resonantChord));
+            document.getElementById('algorithm').addEventListener('change', updateParameterGrid);
+            document.getElementById('midiOutput').addEventListener('change', selectMidiOutput);
+            document.getElementById('midiInput').addEventListener('change', selectMidiInput);
+        }
+        
+        async function connectMidi() {
+            try {
+                midiAccess = await navigator.requestMIDIAccess({ sysex: true });
+                updateStatus('MIDI access granted! Detecting devices...');
+                populateMidiDevices();
+            } catch (error) {
+                updateStatus('Failed to access MIDI: ' + error.message);
+            }
+        }
+        
+        function populateMidiDevices() {
+            const outputSelect = document.getElementById('midiOutput');
+            const inputSelect = document.getElementById('midiInput');
+            
+            outputSelect.innerHTML = '<option value="">Select MIDI output...</option>';
+            inputSelect.innerHTML = '<option value="">Select MIDI input...</option>';
+            
+            let outputCount = 0;
+            let inputCount = 0;
+            
+            // Populate MIDI outputs
+            for (let output of midiAccess.outputs.values()) {
+                const option = document.createElement('option');
+                option.value = output.id;
+                option.textContent = output.name;
+                outputSelect.appendChild(option);
+                outputCount++;
+                
+                // Auto-select first output
+                if (outputCount === 1) {
+                    outputSelect.value = output.id;
+                    midiOutput = output;
+                }
+            }
+            
+            // Populate MIDI inputs
+            for (let input of midiAccess.inputs.values()) {
+                const option = document.createElement('option');
+                option.value = input.id;
+                option.textContent = input.name;
+                inputSelect.appendChild(option);
+                inputCount++;
+                
+                // Set up message handler
+                input.onmidimessage = handleMidiMessage;
+                
+                // Auto-select first input
+                if (inputCount === 1) {
+                    inputSelect.value = input.id;
+                    midiInput = input;
+                }
+            }
+            
+            // Update status and enable controls
+            if (outputCount > 0 && inputCount > 0) {
+                updateStatus(`Connected: ${outputCount} output(s), ${inputCount} input(s). Ready!`);
+                document.getElementById('loadRegister').disabled = false;
+                document.getElementById('downloadRegister').disabled = false;
+                document.getElementById('storeRegister').disabled = false;
+                document.getElementById('sendAll').disabled = false;
+                document.getElementById('presetTiledRoom').disabled = false;
+                document.getElementById('presetResonantChord').disabled = false;
+            } else if (outputCount > 0) {
+                updateStatus(`Connected: ${outputCount} output(s). No inputs detected (download won't work)`);
+                document.getElementById('loadRegister').disabled = false;
+                document.getElementById('storeRegister').disabled = false;
+                document.getElementById('sendAll').disabled = false;
+                document.getElementById('presetTiledRoom').disabled = false;
+                document.getElementById('presetResonantChord').disabled = false;
+            } else if (inputCount > 0) {
+                updateStatus(`Connected: ${inputCount} input(s). No outputs detected (can't send data)`);
+                document.getElementById('downloadRegister').disabled = false;
+            } else {
+                updateStatus('No MIDI devices detected. Please connect a MIDI device and refresh.');
+            }
+        }
+        
+        function selectMidiOutput() {
+            const outputId = document.getElementById('midiOutput').value;
+            if (outputId) {
+                midiOutput = midiAccess.outputs.get(outputId);
+                updateStatus(`Output: ${midiOutput.name}`);
+            } else {
+                midiOutput = null;
+                updateStatus('No MIDI output selected');
+            }
+        }
+        
+        function selectMidiInput() {
+            const inputId = document.getElementById('midiInput').value;
+            if (inputId) {
+                midiInput = midiAccess.inputs.get(inputId);
+                updateStatus(`Input: ${midiInput.name}`);
+            } else {
+                midiInput = null;
+                updateStatus('No MIDI input selected');
+            }
+        }
+        
+        function updateParameterGrid() {
+            const algorithmId = parseInt(document.getElementById('algorithm').value);
+            const algorithm = algorithms[algorithmId];
+            const grid = document.getElementById('parameterGrid');
+            
+            // Send algorithm change to Reflex (parameter 65)
+            if (midiOutput) {
+                sendParameter(65, algorithmId);
+                updateStatus(`Changed to Algorithm ${algorithmId} (${algorithm.name})`);
+            }
+            
+            grid.innerHTML = '';
+            currentParameters = {};
+            
+            algorithm.parameters.forEach((param, index) => {
+                if (param.polarity === 'unused') return;
+                
+                const paramDiv = document.createElement('div');
+                paramDiv.className = 'parameter-control';
+                
+                // Calculate initial value (middle of range for unipolar, center for bipolar)
+                let initialValue;
+                if (param.polarity === 'bi') {
+                    initialValue = 0x8000; // Center for bipolar
+                } else {
+                    initialValue = param.range[0] + Math.floor((param.range[1] - param.range[0]) / 2);
+                }
+                
+                currentParameters[index] = initialValue;
+                
+                // Calculate display values
+                const physicalValue = hexToPhysical(initialValue, param);
+                const physicalDisplay = formatPhysicalValue(physicalValue, param, index);
+                const displayValue = hexToDisplay(initialValue, param);
+                
+                paramDiv.innerHTML = `
+                    <h4>Param ${index}: ${param.name}</h4>
+                    <div class="slider-container">
+                        <input type="range" class="range-slider" id="slider-${index}" 
+                               min="${param.range[0]}" max="${param.range[1]}" value="${initialValue}"
+                               step="${Math.floor((param.range[1] - param.range[0]) / 127)}">
+                        <div class="range-labels">
+                            <span>${formatPhysicalValue(param.physicalRange[0], param, index)}</span>
+                            <span>${formatPhysicalValue(param.physicalRange[1], param, index)}</span>
+                        </div>
+                    </div>
+                    <div class="value-displays">
+                        <div class="physical-value" id="physical-${index}">${physicalDisplay}</div>
+                        <div class="display-value" id="display-${index}">Display: ${displayValue}</div>
+                    </div>
+                `;
+                
+                grid.appendChild(paramDiv);
+                
+                // Add event listener
+                const slider = document.getElementById(`slider-${index}`);
+                const physicalDisplayEl = document.getElementById(`physical-${index}`);
+                const displayValueEl = document.getElementById(`display-${index}`);
+                
+                slider.addEventListener('input', function() {
+                    const value = parseInt(this.value);
+                    currentParameters[index] = value;
+                    
+                    const physicalValue = hexToPhysical(value, param);
+                    const physicalText = formatPhysicalValue(physicalValue, param, index);
+                    const displayValue = hexToDisplay(value, param);
+                    
+                    physicalDisplayEl.textContent = physicalText;
+                    displayValueEl.textContent = `Display: ${displayValue}`;
+                    
+                    sendParameter(index, value);
+                });
+            });
+        }
+        
+        function updateParameterGridSilent() {
+            // Same as updateParameterGrid but doesn't send parameter 65
+            const algorithmId = parseInt(document.getElementById('algorithm').value);
+            const algorithm = algorithms[algorithmId];
+            const grid = document.getElementById('parameterGrid');
+            
+            grid.innerHTML = '';
+            currentParameters = {};
+            
+            algorithm.parameters.forEach((param, index) => {
+                if (param.polarity === 'unused') return;
+                
+                const paramDiv = document.createElement('div');
+                paramDiv.className = 'parameter-control';
+                
+                // Calculate initial value (middle of range for unipolar, center for bipolar)
+                let initialValue;
+                if (param.polarity === 'bi') {
+                    initialValue = 0x8000; // Center for bipolar
+                } else {
+                    initialValue = param.range[0] + Math.floor((param.range[1] - param.range[0]) / 2);
+                }
+                
+                currentParameters[index] = initialValue;
+                
+                // Calculate display values
+                const physicalValue = hexToPhysical(initialValue, param);
+                const physicalDisplay = formatPhysicalValue(physicalValue, param, index);
+                const displayValue = hexToDisplay(initialValue, param);
+                
+                paramDiv.innerHTML = `
+                    <h4>Param ${index}: ${param.name}</h4>
+                    <div class="slider-container">
+                        <input type="range" class="range-slider" id="slider-${index}" 
+                               min="${param.range[0]}" max="${param.range[1]}" value="${initialValue}"
+                               step="${Math.floor((param.range[1] - param.range[0]) / 127)}">
+                        <div class="range-labels">
+                            <span>${formatPhysicalValue(param.physicalRange[0], param, index)}</span>
+                            <span>${formatPhysicalValue(param.physicalRange[1], param, index)}</span>
+                        </div>
+                    </div>
+                    <div class="value-displays">
+                        <div class="physical-value" id="physical-${index}">${physicalDisplay}</div>
+                        <div class="display-value" id="display-${index}">Display: ${displayValue}</div>
+                    </div>
+                `;
+                
+                grid.appendChild(paramDiv);
+                
+                // Add event listener
+                const slider = document.getElementById(`slider-${index}`);
+                const physicalDisplayEl = document.getElementById(`physical-${index}`);
+                const displayValueEl = document.getElementById(`display-${index}`);
+                
+                slider.addEventListener('input', function() {
+                    const value = parseInt(this.value);
+                    currentParameters[index] = value;
+                    
+                    const physicalValue = hexToPhysical(value, param);
+                    const physicalText = formatPhysicalValue(physicalValue, param, index);
+                    const displayValue = hexToDisplay(value, param);
+                    
+                    physicalDisplayEl.textContent = physicalText;
+                    displayValueEl.textContent = `Display: ${displayValue}`;
+                    
+                    sendParameter(index, value);
+                });
+            });
+        }
+        
+        function hexToPhysical(hexValue, param) {
+            // Convert hex value to physical value based on parameter ranges
+            const hexRange = param.range[1] - param.range[0];
+            const physicalRange = param.physicalRange[1] - param.physicalRange[0];
+            const normalizedHex = (hexValue - param.range[0]) / hexRange;
+            return param.physicalRange[0] + (normalizedHex * physicalRange);
+        }
+        
+        function hexToDisplay(hexValue, param) {
+            // Convert hex value to display value (1-16, 1-128, etc.)
+            const hexRange = param.range[1] - param.range[0];
+            const displayRange = param.displayRange[1] - param.displayRange[0];
+            const normalizedHex = (hexValue - param.range[0]) / hexRange;
+            return Math.round(param.displayRange[0] + (normalizedHex * displayRange));
+        }
+        
+        function formatPhysicalValue(value, param, paramIndex) {
+            // Special formatting for different parameter types
+            if (param.name.includes("Echo Rhythm") && noteValues[Math.round(value)]) {
+                return noteValues[Math.round(value)];
+            }
+            
+            if (param.unit === "Hz" && value >= 1000) {
+                return `${(value / 1000).toFixed(1)}kHz`;
+            }
+            
+            if (param.unit === "seconds") {
+                return `${value.toFixed(2)}s`;
+            }
+            
+            if (param.unit === "ms") {
+                return `${Math.round(value)}ms`;
+            }
+            
+            if (param.unit === "%") {
+                return `${Math.round(value)}%`;
+            }
+            
+            if (param.unit === "x") {
+                return `${value.toFixed(1)}x`;
+            }
+            
+            if (param.unit === "semitones") {
+                const rounded = Math.round(value);
+                return rounded >= 0 ? `+${rounded}st` : `${rounded}st`;
+            }
+            
+            if (param.unit === "cents") {
+                return `${Math.round(value)}¢`;
+            }
+            
+            if (param.unit === "meters") {
+                return `${Math.round(value)}m`;
+            }
+            
+            // Default formatting
+            if (param.unit) {
+                return `${Math.round(value)}${param.unit}`;
+            } else {
+                return Math.round(value).toString();
+            }
+        }
+        
+        function sendParameter(paramNumber, value) {
+            if (!midiOutput) return;
+            
+            const channel = parseInt(document.getElementById('midiChannel').value);
+            
+            // Create nibblized SysEx message: F0 06 02 5n pp 0d 0d 0d 0d F7
+            const sysex = [
+                0xF0,           // Start of SysEx
+                0x06,           // Lexicon ID
+                0x02,           // LXP-1 ID
+                0x50 | channel, // Message type 5 + MIDI channel
+                paramNumber,    // Parameter number
+                (value >> 12) & 0x0F,  // High nibble
+                (value >> 8) & 0x0F,   
+                (value >> 4) & 0x0F,   
+                value & 0x0F,          // Low nibble
+                0xF7            // End of SysEx
+            ];
+            
+            midiOutput.send(sysex);
+        }
+        
+        function loadRegister() {
+            if (!midiOutput) return;
+            
+            const registerNumber = parseInt(document.getElementById('registerSwitch').value);
+            const channel = parseInt(document.getElementById('midiChannel').value);
+
+            // Change active setup using Parameter 64 (Setup Number)
+            // Per PDF page 2: "The value of Setup number, parameter 64 (40 hex), 
+            // controls which setup (register/preset) is running."
+            // Setups 0-127 refer to registers 1-128
+            // Using Nibblized Parameter Adjust (type 5)
+            const sysex = [
+                0xF0,           // Start of SysEx
+                0x06,           // Lexicon ID
+                0x02,           // LXP-1 ID
+                0x50 | channel, // Message type 5 (Nibblized) + MIDI channel
+                0x40,           // Parameter 64 (Setup Number)
+                (registerNumber >> 12) & 0x0F,  // High nibble
+                (registerNumber >> 8) & 0x0F,   
+                (registerNumber >> 4) & 0x0F,   
+                registerNumber & 0x0F,          // Low nibble
+                0xF7            // End of SysEx
+            ];
+            
+            midiOutput.send(sysex);
+            updateStatus(`Switching to register ${registerNumber + 1}...`);
+
+            // After a short delay, request the active setup data to update UI
+            setTimeout(() => {
+                if (midiInput) {
+                    requestActiveSetup();
+                } else {
+                    updateStatus(`Switched to register ${registerNumber + 1} (connect MIDI input to see parameters)`);
+                }
+            }, 100);
+        }
+        
+        function requestActiveSetup() {
+            if (!midiOutput || !midiInput) return;
+            
+            const channel = parseInt(document.getElementById('midiChannel').value);
+            
+            // Set up pending request tracker
+            pendingRequest = {
+                type: 'active',
+                timestamp: Date.now()
+            };
+            
+            // Send request for active setup data (type 3, request code 60)
+            const requestSysex = [
+                0xF0,           // Start of SysEx
+                0x06,           // Lexicon ID
+                0x02,           // LXP-1 ID
+                0x30 | channel, // Message type 3 + MIDI channel
+                0x60,           // Request code for "Active Setup Data"
+                0x00,           // Dummy byte (required but ignored)
+                0xF7            // End of SysEx
+            ];
+            
+            midiOutput.send(requestSysex);
+            updateStatus('Requesting current setup data...');
+            
+            // Set timeout for request
+            setTimeout(() => {
+                if (pendingRequest && pendingRequest.type === 'active') {
+                    pendingRequest = null;
+                    updateStatus('Setup data request timeout - check MIDI connections');
+                }
+            }, 2000);
+        }
+        
+        function downloadRegister() {
+            if (!midiOutput || !midiInput) {
+                updateStatus('Need both MIDI input and output for downloading');
+                return;
+            }
+            
+            const registerNumber = parseInt(document.getElementById('registerSource').value);
+            const channel = parseInt(document.getElementById('midiChannel').value);
+
+            // Set up pending request tracker
+            pendingRequest = {
+                type: 'register',
+                registerNumber: registerNumber,
+                timestamp: Date.now()
+            };
+            
+            // Send request for stored register data (type 3, request code 61)
+            const requestSysex = [
+                0xF0,           // Start of SysEx
+                0x06,           // Lexicon ID
+                0x02,           // LXP-1 ID
+                0x30 | channel, // Message type 3 + MIDI channel
+                0x61,           // Request code for "One Register"
+                registerNumber, // Register number to request
+                0xF7            // End of SysEx
+            ];
+            
+            midiOutput.send(requestSysex);
+            updateStatus(`Requesting register ${registerNumber + 1} data...`);
+            
+            // Set timeout for request
+            setTimeout(() => {
+                if (pendingRequest && pendingRequest.type === 'register') {
+                    pendingRequest = null;
+                    updateStatus('Register download timeout - check MIDI connections');
+                }
+            }, 5000);
+        }
+
+        function storeRegister() {
+            if (!midiOutput) {
+                updateStatus('No MIDI output selected');
+                return;
+            }
+
+            const dest = parseInt(document.getElementById('registerDest').value); // 112-127
+            const displayNum = dest + 1; // 113-128
+
+            // Safety net: this editor only ever writes to the 16 user registers.
+            if (dest < 112 || dest > 127) {
+                updateStatus('Save is only allowed to user registers 113-128');
+                return;
+            }
+
+            if (!confirm(`Save current settings to user register ${displayNum}?\n\n` +
+                         `This permanently overwrites register ${displayNum} and cannot be undone.`)) {
+                return;
+            }
+
+            const channel = parseInt(document.getElementById('midiChannel').value);
+            const algorithmId = parseInt(document.getElementById('algorithm').value);
+            const algorithm = algorithms[algorithmId];
+
+            // 1) Make the active setup match what's shown in the editor:
+            //    push the algorithm number (param 65) then every audio parameter.
+            sendParameter(65, algorithmId);
+
+            let sent = 0;
+            algorithm.parameters.forEach((param, index) => {
+                if (param.polarity === 'unused') return;
+                setTimeout(() => sendParameter(index, currentParameters[index]), 20 + sent * 20);
+                sent++;
+            });
+
+            // 2) Once the active setup is updated, store it into the destination
+            //    register using a System Task (type 6): event 0x70 = store register,
+            //    argument = register number 0-127. This mirrors a front-panel STORE.
+            const switchAfterSave = document.getElementById('switchAfterSave').checked;
+
+            const storeDelay = 20 + sent * 20 + 50;
+            setTimeout(() => {
+                const storeSysex = [
+                    0xF0,           // Start of SysEx
+                    0x06,           // Lexicon ID
+                    0x02,           // LXP-1 ID
+                    0x60 | channel, // Message type 6 (System Tasks) + MIDI channel
+                    0x70,           // Event code: store active setup into a register
+                    dest & 0x7F,    // Register number 0-127
+                    0xF7            // End of SysEx
+                ];
+                midiOutput.send(storeSysex);
+                updateStatus(`Saved current settings to user register ${displayNum}`);
+
+                // Optionally make the saved register the active one so the unit's
+                // front panel, the live sound, and the stored slot all agree.
+                // Recall (event 0x71) reloads identical data, so there's no glitch.
+                if (switchAfterSave) {
+                    setTimeout(() => {
+                        const recallSysex = [
+                            0xF0, 0x06, 0x02,
+                            0x60 | channel, // System Tasks + MIDI channel
+                            0x71,           // Event code: recall (make active) a register
+                            dest & 0x7F,    // Register number 0-127
+                            0xF7
+                        ];
+                        midiOutput.send(recallSysex);
+                        updateStatus(`Saved to user register ${displayNum} and switched to it`);
+                    }, 250);
+                }
+            }, storeDelay);
+
+            updateStatus(`Saving to user register ${displayNum}...`);
+        }
+        
+        function handleMidiMessage(message) {
+            const data = message.data;
+            
+            // Check if this is a SysEx message from Lexicon
+            if (data[0] === 0xF0 && data[1] === 0x06 && data[2] === 0x02) {
+                const messageType = (data[3] & 0xF0) >> 4;
+                const channel = data[3] & 0x0F;
+                
+                // Check if this is an active setup data response (type 0)
+                if (messageType === 0 && pendingRequest && pendingRequest.type === 'active') {
+                    parseActiveSetupData(data);
+                }
+                // Check if this is a stored register data response (type 1)
+                else if (messageType === 1 && pendingRequest && pendingRequest.type === 'register') {
+                    parseRegisterData(data);
+                }
+            }
+        }
+        
+        function parseActiveSetupData(sysexData) {
+            try {
+                // Active setup data has same format as stored register data
+                // but without the register number byte
+                // Validate message structure
+                if (sysexData.length < 63) {
+                    updateStatus('Invalid active setup data received');
+                    return;
+                }
+                
+                const packedDataCount = sysexData[4]; // Should be 0x38 (56 decimal)
+                
+                if (packedDataCount !== 0x38) {
+                    updateStatus('Unexpected data format in active setup');
+                    return;
+                }
+                
+                // Extract packed data (bytes 5 to 60 for active setup)
+                const packedData = Array.from(sysexData.slice(5, 61));
+                
+                // Verify checksum
+                const receivedChecksum = sysexData[61];
+                const calculatedChecksum = packedData.reduce((sum, byte) => sum + byte, 0) & 0x7F;
+                
+                if (receivedChecksum !== calculatedChecksum) {
+                    updateStatus('Checksum error in active setup data');
+                    return;
+                }
+                
+                // Unpack the 8/7 packed data
+                const unpackedData = unpack8_7Data(packedData);
+                
+                if (unpackedData.length < 49) {
+                    updateStatus('Insufficient unpacked data');
+                    return;
+                }
+                
+                // Parse the unpacked setup data
+                const algorithmId = unpackedData[0];
+                
+                // Update algorithm dropdown
+                document.getElementById('algorithm').value = algorithmId;
+                
+                // Extract parameter values (2 bytes each, little-endian)
+                const parameterValues = [];
+                for (let i = 0; i < 10; i++) {
+                    const lowByte = unpackedData[1 + (i * 2)];
+                    const highByte = unpackedData[2 + (i * 2)];
+                    const value = (highByte << 8) | lowByte;
+                    parameterValues[i] = value;
+                }
+                
+                // Update the parameter grid for the new algorithm (without sending MIDI)
+                updateParameterGridSilent();
+                
+                // Wait a moment for the grid to update, then set the values
+                setTimeout(() => {
+                    updateParameterControls(parameterValues);
+                    updateStatus(`Loaded active setup successfully!`);
+                }, 100);
+                
+                pendingRequest = null;
+                
+            } catch (error) {
+                updateStatus(`Error parsing active setup data: ${error.message}`);
+                pendingRequest = null;
+            }
+        }
+        
+        function parseRegisterData(sysexData) {
+            try {
+                // Validate message structure
+                if (sysexData.length < 64) {
+                    updateStatus('Invalid register data received');
+                    return;
+                }
+                
+                const registerNumber = sysexData[4];
+                const packedDataCount = sysexData[5]; // Should be 0x38 (56 decimal)
+                
+                if (packedDataCount !== 0x38) {
+                    updateStatus('Unexpected data format in register');
+                    return;
+                }
+                
+                // Extract packed data (bytes 6 to 61)
+                const packedData = Array.from(sysexData.slice(6, 62));
+                
+                // Verify checksum
+                const receivedChecksum = sysexData[62];
+                const calculatedChecksum = packedData.reduce((sum, byte) => sum + byte, 0) & 0x7F;
+                
+                if (receivedChecksum !== calculatedChecksum) {
+                    updateStatus('Checksum error in register data');
+                    return;
+                }
+                
+                // Unpack the 8/7 packed data
+                const unpackedData = unpack8_7Data(packedData);
+                
+                if (unpackedData.length < 49) {
+                    updateStatus('Insufficient unpacked data');
+                    return;
+                }
+                
+                // Parse the unpacked setup data
+                const algorithmId = unpackedData[0];
+                
+                // Update algorithm dropdown
+                document.getElementById('algorithm').value = algorithmId;
+                
+                // Extract parameter values (2 bytes each, little-endian)
+                const parameterValues = [];
+                for (let i = 0; i < 10; i++) {
+                    const lowByte = unpackedData[1 + (i * 2)];
+                    const highByte = unpackedData[2 + (i * 2)];
+                    const value = (highByte << 8) | lowByte;
+                    parameterValues[i] = value;
+                }
+                
+                // Update the parameter grid for the new algorithm (without sending MIDI)
+                updateParameterGridSilent();
+                
+                // Wait a moment for the grid to update, then set the values
+                setTimeout(() => {
+                    updateParameterControls(parameterValues);
+                    updateStatus(`Downloaded register ${registerNumber + 1} successfully!`);
+                }, 100);
+                
+                pendingRequest = null;
+                
+            } catch (error) {
+                updateStatus(`Error parsing register data: ${error.message}`);
+                pendingRequest = null;
+            }
+        }
+        
+        function unpack8_7Data(packedData) {
+            const unpacked = [];
+            let byteIndex = 0;
+            
+            while (byteIndex < packedData.length) {
+                // First byte contains the MSBs
+                const msbByte = packedData[byteIndex++];
+                
+                // Process up to 7 data bytes
+                // Per PDF page 17: bit 0 of MSB byte = MSB of first data byte
+                for (let i = 0; i < 7 && byteIndex < packedData.length; i++) {
+                    const dataByte = packedData[byteIndex++];
+                    const msb = (msbByte >> i) & 1; // Extract bit i for byte i
+                    const fullByte = (msb << 7) | dataByte;
+                    unpacked.push(fullByte);
+                }
+            }
+            
+            return unpacked;
+        }
+        
+        function updateParameterControls(parameterValues) {
+            const algorithmId = parseInt(document.getElementById('algorithm').value);
+            const algorithm = algorithms[algorithmId];
+            
+            algorithm.parameters.forEach((param, index) => {
+                if (param.polarity === 'unused') return;
+                
+                const value = parameterValues[index];
+                if (value === undefined) return;
+                
+                // Clamp value to parameter range
+                const clampedValue = Math.max(param.range[0], Math.min(param.range[1], value));
+                
+                // Update internal state
+                currentParameters[index] = clampedValue;
+                
+                // Update UI controls
+                const slider = document.getElementById(`slider-${index}`);
+                const physicalDisplay = document.getElementById(`physical-${index}`);
+                const displayValueEl = document.getElementById(`display-${index}`);
+                
+                if (slider && physicalDisplay && displayValueEl) {
+                    slider.value = clampedValue;
+                    
+                    const physicalValue = hexToPhysical(clampedValue, param);
+                    const physicalText = formatPhysicalValue(physicalValue, param, index);
+                    const displayValue = hexToDisplay(clampedValue, param);
+                    
+                    physicalDisplay.textContent = physicalText;
+                    displayValueEl.textContent = `Display: ${displayValue}`;
+                }
+            });
+        }
+        
+        function sendAllParameters() {
+            if (!midiOutput) return;
+            
+            const algorithmId = parseInt(document.getElementById('algorithm').value);
+            const algorithm = algorithms[algorithmId];
+            
+            // Send all parameter values with small delays between messages
+            algorithm.parameters.forEach((param, index) => {
+                if (param.polarity === 'unused') return;
+                
+                setTimeout(() => {
+                    sendParameter(index, currentParameters[index]);
+                }, index * 20); // 20ms delay between parameters
+            });
+            
+            updateStatus('Sent all parameters to the active setup (use Save to store to a register)');
+        }
+
+        // ----- PCM 70-style voicing presets (Reflex approximations) -----
+        // Values are written as front-panel DISPLAY numbers and converted to the
+        // Reflex's internal hex range on the fly. These can't perfectly reproduce a
+        // PCM 70, but they put the Reflex in the same sonic neighborhood as a
+        // starting point to tweak by ear.
+        const PCM70_PRESETS = {
+            tiledRoom: {
+                name: 'Tiledish Room',
+                algorithm: 1, // Hall (the PCM 70 Tiled Room was a Rich Chamber, V2 ROM)
+                // Adapted from the documented PCM 70 "Tiled Room" V2 preset:
+                // Size 8m, Predelay 4ms, RT Mid 0.62s, RT Low 0.78s (bass x1.26),
+                // High Cut ~10kHz, Diffusion 35 (moderate), reflections ~-4dB at 1-4ms.
+                display: {
+                    0: 2,    // Mid Reverb Decay  - 0.62 s (RT Mid)
+                    1: 3,    // Predelay          - ~4 ms
+                    2: 128,  // Effects Level     - 100% wet
+                    3: -1,   // Bass Multiply     - ~1.26x (RT Low 0.78 > RT Mid 0.62)
+                    4: 12,   // High Freq Cutoff  - ~10 kHz
+                    5: 1,    // Size              - 8 m (Reflex minimum = the preset's size)
+                    6: 0,    // Predelay Feedback - none
+                    7: 64,   // Diffusion         - moderate (PCM was 35, NOT maxed)
+                    8: 80,   // Reflection Level  - ~-4 dB
+                    9: 1     // Reflection Delay  - 40 ms (Reflex floor; PCM was ~1-4 ms!)
+                }
+            },
+            resonantChord: {
+                name: 'Resonant Corn',
+                algorithm: 5, // Resonator
+                display: {
+                    2: 128,  // Effects Level      - 100%
+                    3: 1,    // Predelay           - 0 ms
+                    4: 1,    // Low Freq Cutoff    - full range, minimal filtering
+                    5: 3,    // Shimmer            - slow detuning movement
+                    6: 28,   // Resonance Feedback - long, sustained pitched ring (~+87%)
+                    7: 4,    // Richness           - moderate
+                    8: 16,   // Slope              - mid timbre
+                    9: 0     // Tuning             - in tune (chromatic resonators)
+                }
+            }
+        };
+
+        function displayToHex(param, displayVal) {
+            // Inverse of hexToDisplay: map a front-panel display number to hex.
+            const h0 = param.range[0], h1 = param.range[1];
+            const d0 = param.displayRange[0], d1 = param.displayRange[1];
+            const hex = h0 + ((displayVal - d0) / (d1 - d0)) * (h1 - h0);
+            return Math.round(Math.max(h0, Math.min(h1, hex)));
+        }
+
+        function applyPreset(preset) {
+            const algorithm = algorithms[preset.algorithm];
+            if (!algorithm) return;
+
+            // Switch the editor to the preset's algorithm and rebuild the grid
+            // (updateParameterGrid also pushes the algorithm change if connected).
+            document.getElementById('algorithm').value = preset.algorithm;
+            updateParameterGrid();
+
+            // Translate the preset's display values to hex and load them into the UI.
+            const values = [];
+            algorithm.parameters.forEach((param, index) => {
+                if (param.polarity === 'unused') return;
+                if (preset.display[index] === undefined) return;
+                values[index] = displayToHex(param, preset.display[index]);
+            });
+            updateParameterControls(values);
+
+            // Push the whole setup to the unit (no-op if no output is connected).
+            sendAllParameters();
+            updateStatus(`Loaded "${preset.name}" — a PCM 70-style approximation. Tweak to taste, then Save to a user register.`);
+        }
+        
+        function updateStatus(message) {
+            document.getElementById('status').textContent = message;
+        }
+    </script>
+</body>
+</html>
