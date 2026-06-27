@@ -902,29 +902,26 @@
             midiOutput.send(sysex);
         }
         
+        function recallRegister(registerNumber, channel) {
+            // Load a register on the Reflex via MIDI Program Change -- the
+            // documented recall mechanism. Program value v (0-127) loads
+            // register v+1 (front-panel 1-128).
+            if (!midiOutput) return;
+            midiOutput.send([0xC0 | (channel & 0x0F), registerNumber & 0x7F]);
+        }
+
         function loadRegister() {
             if (!midiOutput) return;
             
             const registerNumber = parseInt(document.getElementById('registerSwitch').value);
             const channel = parseInt(document.getElementById('midiChannel').value);
 
-            // Recall the register using the native "recall register" System Task
-            // (type 6, event 0x71). Parameter 64 (Setup Number) is documented as
-            // controlling the running setup, but it's an LXP-1-compatibility
-            // "system parameter" that does NOT reliably reload the register on the
-            // Reflex. The System Task recall is the unit's own mechanism (and the
-            // same one used by Save -> auto-switch).
-            const sysex = [
-                0xF0,           // Start of SysEx
-                0x06,           // Lexicon ID
-                0x02,           // LXP-1 ID
-                0x60 | channel, // Message type 6 (System Tasks) + MIDI channel
-                0x71,           // Event code: recall register (make active)
-                registerNumber & 0x7F, // Register number 0-127
-                0xF7            // End of SysEx
-            ];
-            
-            midiOutput.send(sysex);
+            // Recall the register with a MIDI Program Change -- the documented,
+            // reliable mechanism. Per the Reflex manual: "Sending a MIDI Program
+            // Change message will load the corresponding Reflex register." Neither
+            // the SysEx Setup-Number parameter (64) nor the System-Task recall
+            // (0x71) reliably switches the running register on the Reflex firmware.
+            recallRegister(registerNumber, channel);
             updateStatus(`Switching to register ${registerNumber + 1}...`);
 
             // After a short delay, request the active setup data to update UI
@@ -1066,17 +1063,11 @@
 
                 // Optionally make the saved register the active one so the unit's
                 // front panel, the live sound, and the stored slot all agree.
-                // Recall (event 0x71) reloads identical data, so there's no glitch.
+                // Uses a MIDI Program Change (the reliable recall path); it reloads
+                // the data we just stored, so there's no audible glitch.
                 if (switchAfterSave) {
                     setTimeout(() => {
-                        const recallSysex = [
-                            0xF0, 0x06, 0x02,
-                            0x60 | channel, // System Tasks + MIDI channel
-                            0x71,           // Event code: recall (make active) a register
-                            dest & 0x7F,    // Register number 0-127
-                            0xF7
-                        ];
-                        midiOutput.send(recallSysex);
+                        recallRegister(dest, channel);
                         updateStatus(`Saved to user register ${displayNum} and switched to it`);
                     }, 250);
                 }
