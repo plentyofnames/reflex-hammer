@@ -335,16 +335,9 @@
                     <button id="downloadRegister" class="inline-btn" disabled>Load</button>
                 </div>
                 <div class="control-row">
-                    <label>Save to:</label>
+                    <label>Save &amp; switch to:</label>
                     <select id="registerDest"></select>
                     <button id="storeRegister" class="inline-btn" disabled>Save</button>
-                </div>
-                <div class="control-row">
-                    <label>&nbsp;</label>
-                    <label class="checkbox-line">
-                        <input type="checkbox" id="switchAfterSave" checked>
-                        Switch to this register after saving
-                    </label>
                 </div>
                 <div class="control-row">
                     <label>Algorithm:</label>
@@ -1045,8 +1038,6 @@
             // 2) Once the active setup is updated, store it into the destination
             //    register using a System Task (type 6): event 0x70 = store register,
             //    argument = register number 0-127. This mirrors a front-panel STORE.
-            const switchAfterSave = document.getElementById('switchAfterSave').checked;
-
             const storeDelay = 20 + sent * 20 + 50;
             setTimeout(() => {
                 const storeSysex = [
@@ -1059,23 +1050,29 @@
                     0xF7            // End of SysEx
                 ];
                 midiOutput.send(storeSysex);
-                updateStatus(`Saved current settings to user register ${displayNum}`);
-
-                // Optionally make the saved register the active one so the unit's
-                // front panel, the live sound, and the stored slot all agree.
-                // Uses a MIDI Program Change (the reliable recall path); it reloads
-                // the data we just stored, so there's no audible glitch.
-                if (switchAfterSave) {
-                    setTimeout(() => {
-                        recallRegister(dest, channel);
-                        updateStatus(`Saved to user register ${displayNum} and switched to it`);
-                    }, 250);
-                }
+                // The Reflex's STORE makes the destination the active register, so
+                // saving always switches to it -- no separate recall needed.
+                updateStatus(`Saved settings to user register ${displayNum} (now the active register)`);
             }, storeDelay);
 
             updateStatus(`Saving to user register ${displayNum}...`);
         }
-        
+
+        function applyEditorToActiveSetup() {
+            // Force the unit's active setup to match the editor: send the algorithm
+            // (parameter 65) then every audio parameter, spaced slightly apart.
+            if (!midiOutput) return;
+            const algorithmId = parseInt(document.getElementById('algorithm').value);
+            const algorithm = algorithms[algorithmId];
+            sendParameter(65, algorithmId);
+            let sent = 0;
+            algorithm.parameters.forEach((param, index) => {
+                if (param.polarity === 'unused') return;
+                setTimeout(() => sendParameter(index, currentParameters[index]), 20 + sent * 20);
+                sent++;
+            });
+        }
+
         function handleMidiMessage(message) {
             const data = message.data;
             
@@ -1221,7 +1218,10 @@
                 // Wait a moment for the grid to update, then set the values
                 setTimeout(() => {
                     updateParameterControls(parameterValues);
-                    updateStatus(`Downloaded register ${registerNumber + 1} successfully!`);
+                    // Apply the loaded register to the unit's active setup so it
+                    // takes effect immediately (no manual "Send All" needed).
+                    applyEditorToActiveSetup();
+                    updateStatus(`Loaded register ${registerNumber + 1} and applied it to the unit`);
                 }, 100);
                 
                 pendingRequest = null;
