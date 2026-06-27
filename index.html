@@ -908,21 +908,19 @@
             const registerNumber = parseInt(document.getElementById('registerSwitch').value);
             const channel = parseInt(document.getElementById('midiChannel').value);
 
-            // Change active setup using Parameter 64 (Setup Number)
-            // Per PDF page 2: "The value of Setup number, parameter 64 (40 hex), 
-            // controls which setup (register/preset) is running."
-            // Setups 0-127 refer to registers 1-128
-            // Using Nibblized Parameter Adjust (type 5)
+            // Recall the register using the native "recall register" System Task
+            // (type 6, event 0x71). Parameter 64 (Setup Number) is documented as
+            // controlling the running setup, but it's an LXP-1-compatibility
+            // "system parameter" that does NOT reliably reload the register on the
+            // Reflex. The System Task recall is the unit's own mechanism (and the
+            // same one used by Save -> auto-switch).
             const sysex = [
                 0xF0,           // Start of SysEx
                 0x06,           // Lexicon ID
                 0x02,           // LXP-1 ID
-                0x50 | channel, // Message type 5 (Nibblized) + MIDI channel
-                0x40,           // Parameter 64 (Setup Number)
-                (registerNumber >> 12) & 0x0F,  // High nibble
-                (registerNumber >> 8) & 0x0F,   
-                (registerNumber >> 4) & 0x0F,   
-                registerNumber & 0x0F,          // Low nibble
+                0x60 | channel, // Message type 6 (System Tasks) + MIDI channel
+                0x71,           // Event code: recall register (make active)
+                registerNumber & 0x7F, // Register number 0-127
                 0xF7            // End of SysEx
             ];
             
